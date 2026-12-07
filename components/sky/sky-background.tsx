@@ -9,7 +9,7 @@ import './sky.css'
  * The scroll is the flight. Keyframes in document px -> time of day:
  *   top of page / hero ............ 0    (day over Astana)
  *   ticket gone, laptop story ..... 0 -> 0.5
- *   Voyage AI panel ............... 0.5  (golden hour)
+ *   Lanvek AI panel ............... 0.5  (golden hour)
  *   Projects section .............. ~0.78 (dusk) -> 1
  *   Contact and footer ............ 1    (night over Tokyo), reached at the latest at the very bottom
  */

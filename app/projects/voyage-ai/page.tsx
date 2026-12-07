@@ -19,7 +19,7 @@ export const metadata: Metadata = {
   twitter: { card: 'summary_large_image', title: project.title, description: project.description, images: [project.ogImage] },
 }
 
-export default function VoyageCase() {
+export default function LanvekCase() {
   return (
     <ProjectCase
       project={project}

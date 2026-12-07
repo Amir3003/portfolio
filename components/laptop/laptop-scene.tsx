@@ -413,7 +413,7 @@ function useLaptopAssets(): LaptopAssets {
         roughness: 0.3,
         metalness: 0.1,
       }),
-      // Second display layer: fades in over the Voyage AI artwork when the story moves on.
+      // Second display layer: fades in over the Lanvek AI artwork when the story moves on.
       qadamScreen: new MeshStandardMaterial({
         map: textures.qadamScreen,
         emissiveMap: textures.qadamScreen,

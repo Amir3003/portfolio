@@ -316,23 +316,25 @@ export function createKeyboardDeckTexture(maxAnisotropy: number, scale = texture
 }
 
 /**
- * Display texture: the Lanvek AI site in a light browser window (address bar, headline, the
- * languages, the headline numbers and the departure airports), matching the framed live site
- * that expands from the laptop display. Only facts from the product itself are drawn.
+ * Display texture: the Lanvek AI home page (lanvek-ai.com) as it looks today, drawn to match the
+ * live site that the framed panel expands into: dusk-over-the-sea hero, the headline, the three
+ * figures and the manager note. Only copy and figures taken from the site itself.
  */
 export function createDefaultScreenTexture(maxAnisotropy: number, scale = textureScale()): CanvasTexture {
   const [c, ctx, canvas] = makeCanvas(1600, 1000, scale)
   const W = c.width
   const H = c.height
 
-  const panel = (x: number, y: number, w: number, h: number, r: number, fill: string, stroke: string) => {
+  const pill = (x: number, y: number, w: number, h: number, fill: string, stroke?: string) => {
     ctx.fillStyle = fill
     ctx.beginPath()
-    ctx.roundRect(x, y, w, h, r)
+    ctx.roundRect(x, y, w, h, h / 2)
     ctx.fill()
-    ctx.strokeStyle = stroke
-    ctx.lineWidth = 2
-    ctx.stroke()
+    if (stroke) {
+      ctx.strokeStyle = stroke
+      ctx.lineWidth = 2
+      ctx.stroke()
+    }
   }
   const text = (
     s: string,
@@ -349,89 +351,120 @@ export function createDefaultScreenTexture(maxAnisotropy: number, scale = textur
     ctx.fillText(s, x, y)
   }
 
-  const INK = '#0F172A'
-  const MUTED = '#475569'
-  const LINE = '#D9E0E8'
-  const TEAL = '#0D9488'
-
-  // Window
-  ctx.fillStyle = '#F6F8FB'
+  // Hero photo: dusk sky over the sea, sampled from the live page.
+  const sky = ctx.createLinearGradient(0, 0, 0, H)
+  sky.addColorStop(0, '#3c4c5a')
+  sky.addColorStop(0.2, '#5a6570')
+  sky.addColorStop(0.42, '#7d8288')
+  sky.addColorStop(0.62, '#515a62')
+  sky.addColorStop(0.82, '#5d6069')
+  sky.addColorStop(1, '#9c9ca2')
+  ctx.fillStyle = sky
+  ctx.fillRect(0, 0, W, H)
+  // Warm break in the clouds on the left, the lit water on the right.
+  const glow = ctx.createRadialGradient(W * 0.18, H * 0.3, 0, W * 0.18, H * 0.3, W * 0.42)
+  glow.addColorStop(0, 'rgba(226, 178, 132, 0.34)')
+  glow.addColorStop(1, 'rgba(226, 178, 132, 0)')
+  ctx.fillStyle = glow
+  ctx.fillRect(0, 0, W, H)
+  const sea = ctx.createRadialGradient(W * 0.86, H * 0.72, 0, W * 0.86, H * 0.72, W * 0.5)
+  sea.addColorStop(0, 'rgba(56, 170, 174, 0.45)')
+  sea.addColorStop(1, 'rgba(56, 170, 174, 0)')
+  ctx.fillStyle = sea
   ctx.fillRect(0, 0, W, H)
 
-  // Browser bar
-  ctx.fillStyle = '#E9EDF3'
-  ctx.fillRect(0, 0, W, 74)
-  ctx.strokeStyle = LINE
+  // Header: mark, name, BETA, then the itinerary button and the language switch.
+  ctx.fillStyle = '#ffffff'
   ctx.beginPath()
-  ctx.moveTo(0, 74)
-  ctx.lineTo(W, 74)
+  ctx.roundRect(48, 26, 44, 44, 12)
+  ctx.fill()
+  ctx.strokeStyle = '#2563eb'
+  ctx.lineWidth = 5
+  ctx.lineCap = 'round'
+  ctx.beginPath()
+  ctx.moveTo(60, 40)
+  ctx.lineTo(60, 58)
+  ctx.lineTo(80, 58)
   ctx.stroke()
-  ;[44, 70, 96].forEach((x) => {
-    ctx.fillStyle = '#C3CCD8'
+  ctx.strokeStyle = '#f97316'
+  ctx.beginPath()
+  ctx.moveTo(63, 54)
+  ctx.lineTo(82, 36)
+  ctx.stroke()
+  text('Lanvek', 106, 62, `700 30px ${SANS}`, '#ffffff')
+  const nameW = ctx.measureText('Lanvek').width
+  text('AI', 106 + nameW + 10, 62, `700 30px ${SANS}`, '#7dd3fc')
+  pill(106 + nameW + 56, 32, 86, 32, 'rgba(255, 255, 255, 0.16)', 'rgba(255, 255, 255, 0.45)')
+  text('BETA', 106 + nameW + 99, 54, `600 15px ${SANS}`, '#e2e8f0', 'center')
+
+  pill(W - 480, 26, 200, 46, '#ffffff')
+  text('New itinerary', W - 380, 56, `600 19px ${SANS}`, '#0f172a', 'center')
+  pill(W - 262, 26, 214, 46, 'rgba(15, 23, 42, 0.45)', 'rgba(255, 255, 255, 0.25)')
+  pill(W - 258, 30, 68, 38, '#ffffff')
+  text('EN', W - 224, 56, `600 18px ${SANS}`, '#0f172a', 'center')
+  text('RU', W - 155, 56, `600 18px ${SANS}`, '#e2e8f0', 'center')
+  text('KK', W - 86, 56, `600 18px ${SANS}`, '#e2e8f0', 'center')
+
+  // Hero copy.
+  ctx.save()
+  ctx.letterSpacing = '4px'
+  text('INTELLIGENT TOUR SELECTION', W / 2, 192, `600 20px ${SANS}`, 'rgba(255, 255, 255, 0.82)', 'center')
+  ctx.restore()
+  text('Lanvek AI', W / 2, 300, `700 84px ${SANS}`, '#ffffff', 'center')
+  text('Your travel', W / 2, 392, `700 84px ${SANS}`, '#a5e9ea', 'center')
+  text('package assistant', W / 2, 484, `700 84px ${SANS}`, '#ffffff', 'center')
+  text('Intelligent tour selection · indicative package pricing', W / 2, 548, `400 24px ${SANS}`, 'rgba(255, 255, 255, 0.9)', 'center')
+  text('(the tariff is confirmed by a manager at booking)', W / 2, 584, `400 24px ${SANS}`, 'rgba(255, 255, 255, 0.9)', 'center')
+
+  pill(W / 2 - 108, 620, 216, 60, '#ffffff')
+  text('Start planning', W / 2, 658, `600 24px ${SANS}`, '#0c4a6e', 'center')
+
+  // Three figures from the live page.
+  const stats: ReadonlyArray<[string, string]> = [
+    ['24/7', 'AI ASSISTANT'],
+    ['110', 'HOTELS IN THE CATALOG'],
+    ['20', 'DESTINATIONS'],
+  ]
+  const tileW = 288
+  const gap = 24
+  const startX = (W - (tileW * 3 + gap * 2)) / 2
+  stats.forEach(([value, label], i) => {
+    const x = startX + i * (tileW + gap)
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.55)'
     ctx.beginPath()
-    ctx.arc(x, 37, 8, 0, Math.PI * 2)
+    ctx.roundRect(x, 724, tileW, 116, 18)
     ctx.fill()
-  })
-  panel(150, 16, W - 300, 42, 21, '#FFFFFF', LINE)
-  text('lanvek-ai.com', W / 2, 45, `500 20px ${MONO}`, INK, 'center')
-
-  // Left: positioning
-  text('AI TRAVEL CONCIERGE  ·  LEAD QUALIFIER', 90, 180, `500 18px ${MONO}`, TEAL)
-  text('Lanvek AI', 90, 262, `700 84px ${SANS}`, INK)
-  text('Turnkey tour packages', 90, 338, `600 46px ${SANS}`, INK)
-  text('from Kazakhstan in 25 seconds', 90, 394, `600 46px ${SANS}`, INK)
-  const sub = [
-    'For Kazakhstan travel agencies. The client talks to the',
-    'concierge, the manager receives a warm, structured lead.',
-  ]
-  sub.forEach((line, i) => text(line, 90, 462 + i * 34, `400 24px ${SANS}`, MUTED))
-
-  ;['RU', 'KK', 'EN'].forEach((lang, i) => {
-    const x = 90 + i * 96
-    panel(x, 540, 80, 44, 22, '#FFFFFF', LINE)
-    text(lang, x + 40, 570, `600 20px ${MONO}`, INK, 'center')
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.18)'
+    ctx.lineWidth = 2
+    ctx.stroke()
+    text(value, x + tileW / 2, 788, `600 46px ${SANS}`, '#ffffff', 'center')
+    ctx.save()
+    ctx.letterSpacing = '2px'
+    text(label, x + tileW / 2, 820, `500 15px ${SANS}`, 'rgba(255, 255, 255, 0.82)', 'center')
+    ctx.restore()
   })
 
-  text('DEPARTURES', 90, 668, `500 15px ${MONO}`, '#64748B')
-  ;['ALA', 'NQZ', 'CIT', 'SCO', 'AKX', 'KGF'].forEach((code, i) => {
-    const x = 90 + i * 110
-    panel(x, 688, 96, 44, 10, '#E6F6F3', 'rgba(13, 148, 136, 0.35)')
-    text(code, x + 48, 718, `600 20px ${MONO}`, '#0F766E', 'center')
-  })
-
-  // Right: headline numbers
-  const cx = 870
-  const cw = (W - cx - 90 - 24) / 2
-  const stats: ReadonlyArray<[string, string, string]> = [
-    ['25 sec', 'to a priced tour package', TEAL],
-    ['20', 'countries with instant pricing', INK],
-    ['110', 'hotels in 22 destinations', INK],
-    ['84', 'countries covered, with visa rules for KZ citizens', INK],
-  ]
-  stats.forEach(([value, label, color], i) => {
-    const x = cx + (i % 2) * (cw + 24)
-    const y = 150 + Math.floor(i / 2) * 250
-    panel(x, y, cw, 226, 20, '#FFFFFF', LINE)
-    text(value, x + 32, y + 104, `700 72px ${SANS}`, color)
-    const words = label.split(' ')
-    let line = ''
-    let ly = y + 150
-    words.forEach((w) => {
-      const next = line ? `${line} ${w}` : w
-      ctx.font = `400 22px ${SANS}`
-      if (ctx.measureText(next).width > cw - 64 && line) {
-        text(line, x + 32, ly, `400 22px ${SANS}`, MUTED)
-        line = w
-        ly += 30
-      } else {
-        line = next
-      }
-    })
-    text(line, x + 32, ly, `400 22px ${SANS}`, MUTED)
-  })
-
-  panel(cx, 650, W - cx - 90, 82, 20, '#0F172A', '#0F172A')
-  text('Leads reach the manager in Telegram', cx + 32, 702, `600 26px ${SANS}`, '#FFFFFF')
+  // Manager note.
+  const noteW = tileW * 3 + gap * 2
+  const note = ctx.createLinearGradient(startX, 0, startX + noteW, 0)
+  note.addColorStop(0, 'rgba(209, 250, 229, 0.95)')
+  note.addColorStop(1, 'rgba(224, 242, 254, 0.95)')
+  ctx.fillStyle = note
+  ctx.beginPath()
+  ctx.roundRect(startX, 866, noteW, 62, 31)
+  ctx.fill()
+  ctx.fillStyle = '#0f766e'
+  ctx.beginPath()
+  ctx.arc(startX + noteW / 2 - 180, 897, 13, 0, Math.PI * 2)
+  ctx.fill()
+  ctx.strokeStyle = '#ffffff'
+  ctx.lineWidth = 3
+  ctx.beginPath()
+  ctx.moveTo(startX + noteW / 2 - 186, 897)
+  ctx.lineTo(startX + noteW / 2 - 181, 902)
+  ctx.lineTo(startX + noteW / 2 - 173, 891)
+  ctx.stroke()
+  text('Tariff confirmed by a manager', startX + noteW / 2 + 16, 906, `600 22px ${SANS}`, '#0f172a', 'center')
 
   return toTexture(canvas, maxAnisotropy)
 }
