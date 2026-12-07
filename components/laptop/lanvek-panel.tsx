@@ -10,25 +10,40 @@ const HOST = voyageLinks.site.replace(/^https?:\/\//, '')
  * bar, links to the site and the source); the product itself is the real page, embedded. The page is
  * requested only once the story reaches the panel, so visitors who never get there do not load it.
  */
-export function LanvekPanel() {
+export function LanvekPanel({ onBack }: { onBack?: () => void } = {}) {
   const rootRef = useRef<HTMLDivElement>(null)
   const [near, setNear] = useState(false)
 
+  // Request the page only once the story has reached the panel AND the panel has its final size,
+  // so the site loads at the layout width it will keep and is scaled afterwards, not reflowed.
   useEffect(() => {
     const el = rootRef.current
     if (!el || near) return
-    if (typeof IntersectionObserver === 'undefined') {
+    let seen = false
+    let sized = false
+    const check = () => {
+      if (seen && sized) setNear(true)
+    }
+    const io = typeof IntersectionObserver === 'undefined' ? null : new IntersectionObserver((entries) => {
+      seen = entries.some((e) => e.isIntersecting)
+      check()
+    })
+    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => {
+      // In the story the panel's own wrapper gets an inline size from the scroll loop once it is laid out.
+      const host = el.parentElement
+      sized = !host?.classList.contains('story-panel') || host.style.width !== ''
+      check()
+    })
+    if (!io || !ro) {
       setNear(true)
       return
     }
-    const io = new IntersectionObserver((entries) => {
-      if (entries.some((e) => e.isIntersecting)) {
-        setNear(true)
-        io.disconnect()
-      }
-    })
     io.observe(el)
-    return () => io.disconnect()
+    ro.observe(el)
+    return () => {
+      io.disconnect()
+      ro.disconnect()
+    }
   }, [near])
 
   return (
@@ -49,6 +64,15 @@ export function LanvekPanel() {
           </svg>
           <span className="truncate font-semibold text-slate-900">{HOST}</span>
         </div>
+        {onBack && (
+          <button
+            type="button"
+            onClick={onBack}
+            className="hidden h-8 shrink-0 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 font-mono text-[11px] font-semibold text-slate-700 transition-colors hover:bg-slate-50 sm:inline-flex"
+          >
+            <span aria-hidden="true">↑</span> Back to 3D
+          </button>
+        )}
         <a
           href={voyageLinks.site}
           target="_blank"

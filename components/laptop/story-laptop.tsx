@@ -12,6 +12,7 @@ import {
   VOYAGE_WINDOW,
   expandAmount,
   panelOpacity,
+  stickyProgress,
   type PanelWindow,
 } from '@/components/laptop/story-timeline'
 import { useLaptopProgress } from '@/components/laptop/use-laptop-progress'
@@ -43,6 +44,8 @@ const GAP_CELLS = 1.5
 
 /** Expanded dashboard geometry (CSS px). Leaves the header and a scroll band clear. */
 const PANEL_MAX_WIDTH = 1440
+/** Narrower windows keep this layout width and scale the panel down, so the page inside never reflows. */
+const PANEL_LAYOUT_MIN = 1280
 const PANEL_MIN_HEIGHT = 360
 /** Below this viewport width the panel uses the tighter phone geometry. */
 const PANEL_NARROW = 640
@@ -50,7 +53,7 @@ const PANEL_NARROW = 640
 function panelGeometry(vw: number) {
   return vw < PANEL_NARROW
     ? { gutter: 8, topClear: 60, bottomBand: 48 }
-    : { gutter: 16, topClear: 84, bottomBand: 72 }
+    : { gutter: 24, topClear: 84, bottomBand: 72 }
 }
 
 /**
@@ -238,6 +241,18 @@ export function StoryLaptop() {
   const [reducedMotion, setReducedMotion] = useState(false)
   const [mounted, setMounted] = useState(false)
 
+  /** Scrolls the page back to the open laptop, just before the panel grows out of its display. */
+  const backToLaptop = useCallback(() => {
+    const container = containerRef.current
+    if (!container) return
+    const rect = container.getBoundingClientRect()
+    const range = rect.height - window.innerHeight
+    const y = Math.round(window.scrollY + rect.top + (POSE_KEYS.open - 0.005) * range)
+    const lenis = getLenis()
+    if (lenis) lenis.scrollTo(y, { duration: 1 })
+    else window.scrollTo({ top: y, behavior: 'smooth' })
+  }, [])
+
   useEffect(() => {
     setMounted(true)
     setHasWebGL(detectWebGL())
@@ -292,9 +307,9 @@ export function StoryLaptop() {
   useEffect(() => {
     if (useFallback || !inView) return
     const hint = hintRef.current
-    const panels: Array<{ id: 'voyage' | 'qadam'; el: HTMLDivElement; window: PanelWindow; visible: boolean }> = []
-    if (voyageRef.current) panels.push({ id: 'voyage', el: voyageRef.current, window: VOYAGE_WINDOW, visible: false })
-    if (qadamRef.current) panels.push({ id: 'qadam', el: qadamRef.current, window: QADAM_WINDOW, visible: false })
+    const panels: Array<{ id: 'voyage' | 'qadam'; el: HTMLDivElement; window: PanelWindow; visible: boolean; locked: boolean }> = []
+    if (voyageRef.current) panels.push({ id: 'voyage', el: voyageRef.current, window: VOYAGE_WINDOW, visible: false, locked: false })
+    if (qadamRef.current) panels.push({ id: 'qadam', el: qadamRef.current, window: QADAM_WINDOW, visible: false, locked: false })
     if (panels.length === 0) return
 
     let raf = 0
@@ -327,9 +342,12 @@ export function StoryLaptop() {
       const { gutter, topClear, bottomBand } = panelGeometry(vw)
       const phone = vw < PANEL_NARROW
       // `fw` x `fh` is the layout size of the panel; `sF` scales it to the size it ends up on screen.
-      const fw = phone ? PHONE_PREVIEW_WIDTH : Math.min(vw - gutter * 2, PANEL_MAX_WIDTH)
-      const fh = phone ? Math.round(PHONE_PREVIEW_WIDTH * PHONE_PREVIEW_RATIO) : Math.max(PANEL_MIN_HEIGHT, vh - topClear - bottomBand)
-      const sF = phone ? (vw - PHONE_PREVIEW_GUTTER * 2) / fw : 1
+      const room = vw - gutter * 2
+      const roomH = Math.max(PANEL_MIN_HEIGHT, vh - topClear - bottomBand)
+      const scaled = !phone && room < PANEL_LAYOUT_MIN
+      const fw = phone ? PHONE_PREVIEW_WIDTH : scaled ? PANEL_LAYOUT_MIN : Math.min(room, PANEL_MAX_WIDTH)
+      const sF = phone ? (vw - PHONE_PREVIEW_GUTTER * 2) / fw : scaled ? room / PANEL_LAYOUT_MIN : 1
+      const fh = phone ? Math.round(PHONE_PREVIEW_WIDTH * PHONE_PREVIEW_RATIO) : Math.round(roomH / sF)
       const endW = fw * sF
       const endH = fh * sF
       const fx = (vw - endW) / 2
@@ -358,14 +376,24 @@ export function StoryLaptop() {
         }
         el.style.position = ''
         el.style.zIndex = ''
+        // Size it before it is ever shown: the embedded page loads at its final layout width and
+        // is only scaled afterwards, never reflowed while the panel grows.
+        el.style.width = `${fw}px`
+        el.style.height = `${fh}px`
+        el.style.setProperty('--ps', String(sF))
 
-        const opacity = panelOpacity(panel.window, p)
+        // Once fully open the panel stays open until the page is scrolled back deliberately.
+        if (p >= panel.window.expand[1]) panel.locked = true
+        else if (p < panel.window.fadeIn[0]) panel.locked = false
+        const pe = stickyProgress(panel.window, p, panel.locked)
+
+        const opacity = panelOpacity(panel.window, pe)
         if (opacity < 0.001) {
           hide(panel)
           continue
         }
         panel.visible = true
-        const e = expandAmount(panel.window, p)
+        const e = expandAmount(panel.window, pe)
         const s = lerp(s0, sF, e)
         const x = lerp(rect.x, fx, e)
         const y = lerp(rect.y, fy, e)
@@ -379,9 +407,10 @@ export function StoryLaptop() {
         el.style.opacity = String(opacity)
 
         if (e >= 0.999) {
-          el.style.transform = phone
-            ? `translate3d(${x}px, ${y}px, 0) scale(${sF})`
-            : `translate3d(${Math.round(x)}px, ${Math.round(y)}px, 0)`
+          el.style.transform =
+            sF === 1
+              ? `translate3d(${Math.round(x)}px, ${Math.round(y)}px, 0)`
+              : `translate3d(${x}px, ${y}px, 0) scale(${sF})`
           el.style.clipPath = 'none'
         } else {
           const clipRight = Math.max(0, fw - visW / s)
@@ -583,7 +612,7 @@ export function StoryLaptop() {
           className="story-panel absolute left-0 top-0 z-30 origin-top-left"
           style={{ visibility: 'hidden', opacity: 0, pointerEvents: 'none' }}
         >
-          <LanvekPanel />
+          <LanvekPanel onBack={backToLaptop} />
           <FullscreenToggle
             open={fullscreen === 'voyage'}
             label="Lanvek AI"

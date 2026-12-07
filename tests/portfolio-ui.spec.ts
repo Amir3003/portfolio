@@ -187,3 +187,91 @@ test('Lanvek AI is branded and embedded from the allowed origin', async ({ page 
   await expect(page.locator('#voyage-panel')).toContainText('lanvek-ai.com')
   await expect(page.locator('body')).not.toContainText('onrender.com')
 })
+
+// The live page inside the Lanvek AI panel must survive a stray scroll tick: once the panel is fully
+// open, scrolling the page back up keeps it open for a deliberate distance (hysteresis), and the
+// embedded page is never remounted or reflowed on the way.
+async function openLanvekPanel(page: Page) {
+  await page.goto('/', { waitUntil: 'networkidle' })
+  const geo = await page.evaluate(() => {
+    const st = [...document.querySelectorAll<HTMLElement>('div')].find((d) => d.style.height.endsWith('vh') && d.children.length)!
+    const r = st.getBoundingClientRect()
+    return { top: r.top + scrollY, range: r.height - innerHeight }
+  })
+  const at = (p: number) => Math.round(geo.top + p * geo.range)
+  for (const q of [0.3, 0.45, 0.55, 0.625]) {
+    await page.evaluate((y) => window.scrollTo({ top: y, behavior: 'instant' }), at(q))
+    await page.waitForTimeout(450)
+  }
+  await page.evaluate(() => {
+    ;(window as unknown as { __frame: Element | null }).__frame = document.querySelector('#voyage-panel iframe')
+  })
+  return { at }
+}
+
+const panelState = (page: Page) =>
+  page.evaluate(() => {
+    const el = document.querySelector<HTMLElement>('#voyage-panel')!
+    const s = getComputedStyle(el)
+    return { w: Math.round(el.getBoundingClientRect().width), op: Number(s.opacity), vis: s.visibility, pe: s.pointerEvents }
+  })
+
+test('Lanvek AI panel stays open on a small scroll back', async ({ page }) => {
+  await openLanvekPanel(page)
+  const open = await panelState(page)
+  expect(open.pe, 'interactive once fully open').toBe('auto')
+  for (const dy of [-2, -100, -100]) {
+    await page.evaluate((d) => window.scrollBy({ top: d, behavior: 'instant' }), dy)
+    await page.waitForTimeout(450)
+    const now = await panelState(page)
+    expect(now, `after scrolling ${dy}px the panel is unchanged`).toEqual(open)
+  }
+  expect(
+    await page.evaluate(() => (window as unknown as { __frame: Element | null }).__frame === document.querySelector('#voyage-panel iframe')),
+    'the live page is not remounted',
+  ).toBe(true)
+
+  // A deliberate scroll back does return to the 3D laptop.
+  await page.evaluate(() => window.scrollBy({ top: -420, behavior: 'instant' }))
+  await page.waitForTimeout(500)
+  expect((await panelState(page)).vis).toBe('hidden')
+})
+
+test('Lanvek AI: Back to 3D returns to the laptop', async ({ page }, info) => {
+  const { at } = await openLanvekPanel(page)
+  await page.evaluate((y) => window.scrollTo({ top: y, behavior: 'instant' }), at(0.64))
+  await page.waitForTimeout(500)
+  const back = page.getByRole('button', { name: /Back to 3D/ })
+  if (info.project.name === 'mobile') {
+    await expect(back, 'phones use the full screen button instead').toBeHidden()
+    return
+  }
+  const before = await page.evaluate(() => window.scrollY)
+  await back.click()
+  await expect.poll(() => page.evaluate(() => window.scrollY), { timeout: 5000 }).toBeLessThan(before - 300)
+  await expect.poll(async () => (await panelState(page)).vis, { timeout: 5000 }).toBe('hidden')
+})
+
+test('Lanvek AI: the embedded page keeps its layout width when the window shrinks', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'desktop windows only')
+  await openLanvekPanel(page)
+  const widths: number[] = []
+  for (const w of [1200, 1024, 800]) {
+    await page.setViewportSize({ width: w, height: 900 })
+    await page.waitForTimeout(500)
+    const geo = await page.evaluate(() => {
+      const st = [...document.querySelectorAll<HTMLElement>('div')].find((d) => d.style.height.endsWith('vh') && d.children.length)!
+      const r = st.getBoundingClientRect()
+      return { top: r.top + scrollY, range: r.height - innerHeight }
+    })
+    await page.evaluate((y) => window.scrollTo({ top: y, behavior: 'instant' }), Math.round(geo.top + 0.64 * geo.range))
+    await page.waitForTimeout(600)
+    const m = await page.evaluate(() => {
+      const el = document.querySelector<HTMLElement>('#voyage-panel')!
+      return { frame: el.querySelector('iframe')!.offsetWidth, shown: Math.round(el.getBoundingClientRect().width) }
+    })
+    widths.push(m.frame)
+    expect(m.shown, `panel scales to fit a ${w}px window`).toBeLessThanOrEqual(w)
+  }
+  expect(new Set(widths).size, 'iframe CSS width does not change between window sizes').toBe(1)
+})

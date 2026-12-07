@@ -70,3 +70,23 @@ export const expandAmount = (w: PanelWindow, p: number): number =>
 /** Panel layer opacity: on while the panel is anywhere between the display and full size. */
 export const panelOpacity = (w: PanelWindow, p: number): number =>
   smoothstep(w.fadeIn[0], w.fadeIn[1], p) * (1 - smoothstep(w.fadeOut[0], w.fadeOut[1], p))
+
+/** How far the page can be scrolled back up, in progress units, before a full-size panel starts to shrink. */
+export const HOLD_BUFFER = 0.04
+
+/**
+ * Hysteresis on the way out. Once a panel has reached full size (`locked`), scrolling back up keeps it
+ * fully open for `HOLD_BUFFER` of progress (about two or three wheel notches) and only then shrinks it,
+ * over the range between that point and where its fade-in begins. A stray tick of the wheel, or a swipe
+ * inside the embedded page that chains out to the page, no longer drops the live page back onto the 3D
+ * display. Above the full-size point and below the start of the fade-in the progress passes through
+ * unchanged, so the panel and the 3D scene never drift apart.
+ */
+export const stickyProgress = (w: PanelWindow, p: number, locked: boolean): number => {
+  const start = w.fadeIn[0]
+  const full = w.expand[1]
+  const release = full - HOLD_BUFFER
+  if (!locked || p < start || p >= full) return p
+  if (p >= release) return full
+  return start + ((p - start) * (full - start)) / (release - start)
+}
