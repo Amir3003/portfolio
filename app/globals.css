@@ -253,18 +253,26 @@ html[data-panel-open] .site-header {
 }
 
 /*
- * Open project panel under the pointer: the page behind it holds still. A framed page that is
- * scrolled to its top or bottom hands the next wheel tick to the page (scroll chaining), and
- * `overscroll-behavior` set here cannot stop that for a page from another origin. The gutter stays
- * reserved while the scrollbar is hidden, so the layout does not shift.
+ * Open project panel under the pointer: the page behind it holds still (story-laptop.tsx puts the
+ * scroll position back). A framed page that is scrolled to its top or bottom hands the next wheel
+ * tick to the page (scroll chaining), and `overscroll-behavior` set here cannot stop that for a
+ * page from another origin.
  */
-html[data-panel-hover] {
-  overflow: hidden;
-  scrollbar-gutter: stable;
-}
 .story-panel,
 .story-panel iframe {
   overscroll-behavior: contain;
+}
+
+/*
+ * Lenis turns iframes off while it smooth scrolls, so that a frame under the pointer does not steal
+ * the wheel from the page. An open project panel is the opposite: the reader has put the pointer on
+ * it to scroll inside it, and for about a second after any page scroll its first wheel ticks would
+ * otherwise be dropped. Mouse and trackpad only; the touch preview stays inert.
+ */
+@media (hover: hover) and (pointer: fine) {
+  .lenis.lenis-smooth .story-panel[data-open='true'] iframe {
+    pointer-events: auto;
+  }
 }
 @media (pointer: coarse) {
   .story-panel[data-fullscreen='false'] [data-lenis-prevent] {

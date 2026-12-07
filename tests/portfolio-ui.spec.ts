@@ -282,8 +282,8 @@ test('Lanvek AI: the embedded page keeps its layout width when the window shrink
 })
 
 // The parking zones: each project panel stays fully open (scale 1, opacity 1, interactive) over a
-// long stretch of scroll, so a wheel on inertia does not carry the reader out of it, and the nav
-// links land in the middle of that stretch.
+// stretch of scroll (about 400px), so a wheel on inertia does not carry the reader out of it, and the
+// nav links land in the middle of that stretch.
 async function storyGeometry(page: Page) {
   return page.evaluate(() => {
     const st = [...document.querySelectorAll<HTMLElement>('div')].find((d) => d.style.height.endsWith('vh') && d.children.length)!
@@ -333,7 +333,10 @@ for (const [id, label, dwell] of [['voyage-panel', 'Lanvek AI', 0], ['qadam-pane
     const open = rows.filter((r) => r.open && r.w >= widest - 1)
     const length = open[open.length - 1].y - open[0].y
     expect(open.length * 20 - 20, 'the open stretch is contiguous').toBeGreaterThanOrEqual(length - 20)
-    expect(length, `${label} stays fully open and interactive over at least 700px of scroll`).toBeGreaterThanOrEqual(700)
+    // Long enough that inertia does not carry the reader out, short enough that the first
+    // deliberate scroll from the margin shows a response (about 400px, 200px either side of the middle).
+    expect(length, `${label} stays fully open and interactive over about 400px of scroll`).toBeGreaterThanOrEqual(360)
+    expect(length, `${label} parking zone is not longer than about 460px`).toBeLessThanOrEqual(460)
 
     // The nav link puts the page in the middle of the zone, fully open, with the page inside focused.
     await page.evaluate((y) => window.scrollTo({ top: y, behavior: 'instant' }), Math.round(geo.top - 300))
@@ -389,4 +392,52 @@ test('Lanvek AI: the wheel over the open panel never reaches the 3D scene', asyn
   await page.mouse.move(8, 450)
   await expect(page.locator('html')).not.toHaveAttribute('data-panel-hover', '')
   expect(await wheel(120, 6), 'ticks on the side margin scroll the page').toBeGreaterThan(start + 200)
+})
+
+// The first wheel tick must count: inside the open panel, and back out on the margin. Lenis turns
+// iframes off while it smooth scrolls, which used to swallow the first ticks over the panel.
+test('Lanvek AI: the first wheel tick counts, in the panel and out of it', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'mouse wheel, desktop only')
+  await page.route('https://lanvek-ai.com/**', (route) =>
+    route.fulfill({ contentType: 'text/html', body: '<!doctype html><style>html,body{margin:0}</style><div style="height:6000px;background:linear-gradient(#dff3f0,#eaf1ff)">tall page</div>' }),
+  )
+  await page.addInitScript(() => localStorage.setItem('consent.analytics.v1', 'denied'))
+  await page.goto('/', { waitUntil: 'networkidle' })
+  const geo = await storyGeometry(page)
+  for (const q of [0.2, 0.5]) {
+    await page.evaluate((y) => window.scrollTo({ top: y, behavior: 'instant' }), storyY(geo, q))
+    await page.waitForTimeout(400)
+  }
+  await page.getByRole('navigation', { name: 'Primary' }).getByRole('link', { name: 'Lanvek AI', exact: true }).click()
+  await page.waitForTimeout(3500)
+  const frame = page.frames().find((f) => f.url().includes('lanvek'))!
+  const inner = () => frame.evaluate(() => Math.round(scrollY))
+  const outer = () => page.evaluate(() => Math.round(scrollY))
+  const box = (await page.locator('#voyage-panel').boundingBox())!
+  const overflowBefore = await page.evaluate(() => getComputedStyle(document.documentElement).overflowY)
+
+  // Scroll the page on the margin, then go straight into the panel while the smooth scroll is still running.
+  await page.mouse.move(8, 450)
+  await page.waitForTimeout(300)
+  for (let i = 0; i < 3; i++) {
+    await page.mouse.wheel(0, 100)
+    await page.waitForTimeout(40)
+  }
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  await page.waitForTimeout(30)
+  const heldAt = await outer()
+  const i0 = await inner()
+  await page.mouse.wheel(0, 100)
+  await page.waitForTimeout(600)
+  expect((await inner()) - i0, 'the first tick over the panel scrolls the live page').toBeGreaterThanOrEqual(90)
+  expect(Math.abs((await outer()) - heldAt), 'the page behind stops where it was when the pointer entered').toBeLessThanOrEqual(2)
+  expect(await page.evaluate(() => getComputedStyle(document.documentElement).overflowY), 'the page scroll style is never changed').toBe(overflowBefore)
+
+  // And straight back out: the first tick on the margin moves the page.
+  const o1 = await outer()
+  await page.mouse.move(8, 450)
+  await page.waitForTimeout(30)
+  await page.mouse.wheel(0, 100)
+  await page.waitForTimeout(900)
+  expect((await outer()) - o1, 'the first tick on the margin moves the page').toBeGreaterThanOrEqual(90)
 })

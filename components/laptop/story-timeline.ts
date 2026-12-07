@@ -44,14 +44,15 @@ const TIMELINE_VH = 700
 const TIMELINE_RANGE_VH = TIMELINE_VH - 100
 
 /**
- * Parking zones. Each project panel gets a wide plateau in which the panel is fully open: the
- * timeline progress is held still for `extraVh` of extra scroll at the middle of the panel's hold,
- * so the plain hold (about a third of a screen) becomes about one and a tenth screens of scroll. A
- * wheel that keeps spinning on inertia, or a reader who scrolls a little past the point of full
- * size, stays inside the open panel. Everything else on the timeline is unchanged; only the
- * scroll-to-progress map (`progressAtOffset`) knows about the extra distance.
+ * Parking zones. Each project panel gets a plateau in which the panel is fully open: the timeline
+ * progress is held still for `extraVh` of extra scroll at the middle of the panel's hold, so the
+ * plain hold (a third of a screen) becomes about 46vh, roughly 400px on a laptop or phone, about
+ * 200px either side of its middle. That is enough that a wheel on inertia does not carry the reader
+ * out of the open panel, and short enough that the first deliberate scroll from the margin shows
+ * a response. Everything else on the timeline is unchanged; only the scroll-to-progress map
+ * (`progressAtOffset`) knows about the extra distance.
  */
-const DWELL_EXTRA_VH = 74
+const DWELL_EXTRA_VH = 10
 export const DWELLS = [VOYAGE_WINDOW, QADAM_WINDOW].map((w) => ({
   /** Progress at which the plateau sits (the middle of the panel's hold). */
   at: (w.expand[1] + w.collapse[0]) / 2,

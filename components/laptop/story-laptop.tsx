@@ -250,6 +250,8 @@ export function StoryLaptop() {
     const rect = container.getBoundingClientRect()
     const range = rect.height - window.innerHeight
     const y = Math.round(window.scrollY + rect.top + (offsetOfProgress(POSE_KEYS.open - 0.005) / STORY_RANGE_VH) * range)
+    // The pointer is on the panel when this is pressed: let the page move.
+    window.dispatchEvent(new Event('story-panel-release'))
     const lenis = getLenis()
     if (lenis) lenis.scrollTo(y, { duration: 1 })
     else window.scrollTo({ top: y, behavior: 'smooth' })
@@ -322,8 +324,37 @@ export function StoryLaptop() {
     // While the pointer is over an open panel the page behind it must not scroll: wheel ticks that
     // the embedded page cannot use (it sits at its top or bottom) would otherwise chain out to the
     // page and move the 3D scene. `overscroll-behavior` on our side cannot stop that for a framed
-    // page, so the root scroll is simply held while the pointer is over the panel.
-    const syncGuard = () => document.documentElement.toggleAttribute('data-panel-hover', panels.some((p) => p.hovered))
+    // page, so the scroll position is held: any scroll while the pointer is over the panel is put
+    // back. No CSS is touched (a changing `overflow` would also hide the scrollbar on hover), and
+    // inside a parking zone the story is standing still, so the put-back is not visible.
+    let holdY: number | null = null
+    let suspendHold = false
+    const onPageScroll = () => {
+      if (holdY !== null && !suspendHold && window.scrollY !== holdY) window.scrollTo({ top: holdY, behavior: 'instant' })
+    }
+    const onRelease = () => {
+      suspendHold = true
+    }
+    // Wheel timing, so keyboard focus is never moved while the wheel is in use.
+    let lastWheel = -1e9
+    const onWheelSeen = () => {
+      lastWheel = performance.now()
+    }
+    const syncGuard = () => {
+      const held = panels.some((p) => p.hovered)
+      document.documentElement.toggleAttribute('data-panel-hover', held)
+      if (held && holdY === null) {
+        // Stop any glide the smooth scroll still has left, then hold where the page came to rest.
+        getLenis()?.scrollTo(window.scrollY, { immediate: true, force: true })
+        holdY = window.scrollY
+      } else if (!held) {
+        holdY = null
+        suspendHold = false
+      }
+    }
+    window.addEventListener('scroll', onPageScroll, { passive: true })
+    window.addEventListener('story-panel-release', onRelease)
+    window.addEventListener('wheel', onWheelSeen, { capture: true, passive: true })
     const release = (panel: (typeof panels)[number]) => {
       panel.interactive = false
       if (panel.hovered) {
@@ -332,10 +363,12 @@ export function StoryLaptop() {
       }
     }
     // Keyboard scrolling inside the embedded page works at once, with no click to find a spot.
-    const focusPanel = (el: HTMLElement) => {
+    const focusPanel = (panel: (typeof panels)[number]) => {
+      const el = panel.el
       const active = document.activeElement as HTMLElement | null
       const typing = !!active && (/^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName) || active.isContentEditable)
-      if (!document.hasFocus() || typing) return
+      // Never while the pointer is on the panel or the wheel is turning: the wheel needs no focus.
+      if (!document.hasFocus() || typing || panel.hovered || performance.now() - lastWheel < 600) return
       // The embedded page, or for a native panel its scroll pane.
       const target = el.querySelector<HTMLElement>('iframe') ?? el.querySelector<HTMLElement>('[data-lenis-prevent]')
       if (!target || target === active) return
@@ -350,7 +383,7 @@ export function StoryLaptop() {
     let focusTimer = 0
     const focusSettled = () => {
       const open = panels.find((p) => p.interactive && p.visible && fullscreenRef.current !== p.id)
-      if (open) focusPanel(open.el)
+      if (open) focusPanel(open)
     }
     const listeners: Array<() => void> = []
     for (const panel of panels) {
@@ -384,6 +417,7 @@ export function StoryLaptop() {
       panel.visible = false
       panel.el.style.visibility = 'hidden'
       panel.el.style.pointerEvents = 'none'
+      panel.el.dataset.open = 'false'
       panel.el.style.opacity = '0'
     }
 
@@ -485,6 +519,7 @@ export function StoryLaptop() {
         // Interactive only when fully expanded: no pointer interception at any other time.
         const interactive = e > 0.98 && opacity > 0.98
         el.style.pointerEvents = interactive ? 'auto' : 'none'
+        el.dataset.open = interactive ? 'true' : 'false'
         if (interactive) {
           window.clearTimeout(focusTimer)
           focusTimer = window.setTimeout(focusSettled, 220)
@@ -492,11 +527,11 @@ export function StoryLaptop() {
         if (interactive !== panel.interactive) {
           if (interactive) {
             panel.interactive = true
-            focusPanel(el)
             if (el.matches(':hover')) {
               panel.hovered = true
               syncGuard()
             }
+            focusPanel(panel)
           } else release(panel)
         }
         hintOpacity = Math.max(hintOpacity, e * opacity)
@@ -508,6 +543,10 @@ export function StoryLaptop() {
     return () => {
       cancelAnimationFrame(raf)
       window.clearTimeout(focusTimer)
+      window.removeEventListener('scroll', onPageScroll)
+      window.removeEventListener('story-panel-release', onRelease)
+      window.removeEventListener('wheel', onWheelSeen, { capture: true })
+      holdY = null
       listeners.forEach((off) => off())
       panels.forEach((panel) => {
         release(panel)
