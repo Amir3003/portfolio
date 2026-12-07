@@ -21,8 +21,9 @@ export default function PrivacyPage() {
             counts page views. It does not use advertising cookies. If you decline, it is never loaded.
           </li>
           <li>
-            <strong>Voyage AI demo.</strong> Text you type into the demo is sent to this site&apos;s server to produce a
-            reply. The operator does not store it in a database and does not use it for advertising or training.
+            <strong>Lanvek AI panel.</strong> The panel loads lanvek-ai.com in a frame. Anything you type there goes to
+            that site, not to this one, and is handled under that site&apos;s own policy. This site does not receive or
+            store it.
           </li>
           <li>
             <strong>Terminal.</strong> The terminal runs entirely in your browser. Commands are not sent anywhere.

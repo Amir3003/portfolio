@@ -1,5 +1,8 @@
 const isProd = process.env.NODE_ENV === 'production'
 
+/** The one external site the Lanvek AI panel may embed. Keep in step with voyageLinks.site in lib/site.ts. */
+const LANVEK_ORIGIN = 'https://lanvek-ai.com'
+
 /**
  * Content Security Policy. Next.js injects small inline bootstrap scripts, so `script-src` needs
  * 'unsafe-inline' unless you move to per-request nonces via proxy.ts (which makes every page
@@ -13,6 +16,7 @@ const csp = [
   "font-src 'self' data:",
   `connect-src 'self'${isProd ? '' : ' ws: wss:'}`,
   "worker-src 'self' blob:",
+  `frame-src 'self' ${LANVEK_ORIGIN}`,
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",

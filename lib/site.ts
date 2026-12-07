@@ -44,7 +44,9 @@ export const contactGroups: readonly ContactGroup[] = [
 /** Every profile link, for structured data. */
 export const socials: readonly Social[] = contactGroups.flatMap((g) => g.items).filter((s) => s.href.startsWith('http'))
 
+/** Lanvek AI (formerly Voyage AI). `site` is also the only embedded origin allowed by the CSP in next.config.mjs. */
 export const voyageLinks = {
+  site: 'https://lanvek-ai.com',
   repo: 'https://github.com/Amir3003/AItouragent',
 } as const
 
@@ -57,7 +59,7 @@ export const qadamLinks = {
 export const navItems = [
   { label: 'Profile', href: '#about' },
   { label: 'Architecture', href: '#architecture' },
-  { label: 'Voyage AI', href: '#voyage' },
+  { label: 'Lanvek AI', href: '#voyage' },
   { label: 'QADAM', href: '#qadam' },
   { label: 'Contact', href: '#contact' },
 ] as const

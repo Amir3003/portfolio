@@ -54,7 +54,7 @@ export const metadata: Metadata = {
   title: { default: SITE_TITLE, template: `%s · ${PERSON.name}` },
   description: SITE_DESCRIPTION,
   applicationName: PERSON.name,
-  keywords: ['Amir Nagiyev', 'Амир Нагиев', 'QADAM', 'Voyage AI', 'AI developer', 'Machine Learning', 'Astana', 'Kazakhstan'],
+  keywords: ['Amir Nagiyev', 'Амир Нагиев', 'QADAM', 'Lanvek AI', 'AI developer', 'Machine Learning', 'Astana', 'Kazakhstan'],
   authors: [{ name: PERSON.name, url: SITE_URL }],
   creator: PERSON.name,
   alternates: { canonical: '/' },

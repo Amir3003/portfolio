@@ -15,7 +15,7 @@ export const PERSON = {
 
 export const SITE_TITLE = 'Amir Nagiyev · AI & ML Developer · Astana'
 export const SITE_DESCRIPTION =
-  'Amir Nagiyev, AI and ML developer from Astana. Founder of QADAM and builder of Voyage AI: case studies, stack and contacts.'
+  'Amir Nagiyev, AI and ML developer from Astana. Founder of QADAM and builder of Lanvek AI: case studies, stack and contacts.'
 
 export interface ProjectSeo {
   slug: string
@@ -52,15 +52,15 @@ export const PROJECTS: readonly ProjectSeo[] = [
   },
   {
     slug: 'voyage-ai',
-    name: 'Voyage AI',
-    title: 'Voyage AI · conversational travel concierge',
+    name: 'Lanvek AI',
+    title: 'Lanvek AI · AI travel concierge for travel agencies',
     description:
-      'Voyage AI by Amir Nagiyev: one prompt in, three priced travel packages out. Slot-filling agent, hotel ranking and live budget checks.',
+      'Lanvek AI by Amir Nagiyev: an AI travel concierge and lead qualifier for Kazakhstan travel agencies. Turnkey tour packages in 25 seconds, in Russian, Kazakh and English.',
     path: '/projects/voyage-ai',
     image: '/projects/voyage-ai.webp',
     ogImage: '/projects/voyage-ai-og.jpg',
-    imageAlt: 'Voyage AI travel concierge dashboard, built by Amir Nagiyev',
-    externalUrl: voyageLinks.repo,
+    imageAlt: 'Lanvek AI travel concierge, built by Amir Nagiyev',
+    externalUrl: voyageLinks.site,
     category: 'TravelApplication',
     updated: '2026-10-20',
   },

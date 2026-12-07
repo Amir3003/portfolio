@@ -5,14 +5,14 @@ import { SectionHeading, TICKET, giantWord, ticketText } from '@/components/sect
 import { PROJECTS } from '@/lib/seo'
 import './sections.css'
 
-/** Itinerary order follows the 3D story: Voyage AI first, then QADAM. */
+/** Itinerary order follows the 3D story: Lanvek AI first, then QADAM. */
 const ITINERARY: ReadonlyArray<{ slug: string; word: string; size: string; line: string }> = [
   {
     slug: 'voyage-ai',
-    word: 'Voyage AI',
-    // Two lines on phones (VOYAGE / AI), one line from tablet up; always inside the viewport.
+    word: 'Lanvek AI',
+    // Two lines on phones (LANVEK / AI), one line from tablet up; always inside the viewport.
     size: 'text-[clamp(2.75rem,15.5vw,8.5rem)] md:text-[min(12.2vw,12.5rem)]',
-    line: 'One sentence in, three priced trips out. Fifty resorts in ten countries.',
+    line: 'An AI concierge for Kazakhstan travel agencies. Tour packages in 25 seconds, warm leads to the manager.',
   },
   {
     slug: 'qadam',

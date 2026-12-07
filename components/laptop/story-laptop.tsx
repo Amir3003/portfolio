@@ -15,7 +15,7 @@ import {
   type PanelWindow,
 } from '@/components/laptop/story-timeline'
 import { useLaptopProgress } from '@/components/laptop/use-laptop-progress'
-import { VoyageDashboard } from '@/components/laptop/voyage-dashboard'
+import { LanvekPanel } from '@/components/laptop/lanvek-panel'
 import { getLenis } from '@/lib/lenis'
 
 // WebGL scene, client only.
@@ -486,7 +486,7 @@ export function StoryLaptop() {
         <SpecSheet id="architecture" />
 
         <div id="voyage" className="h-[720px] w-full lg:h-[640px]">
-          <VoyageDashboard />
+          <LanvekPanel />
         </div>
 
         <div id="qadam" className="h-[720px] w-full lg:h-[640px]">
@@ -573,7 +573,7 @@ export function StoryLaptop() {
 
         </div>
 
-        {/* Layer 30: native project panels (Voyage AI, then QADAM). Normal DOM subtrees (no portal, no CSS 3D),
+        {/* Layer 30: native project panels (Lanvek AI, then QADAM). Normal DOM subtrees (no portal, no CSS 3D),
             positioned and scaled from the rAF loop above. Hidden and non-interactive until
             the laptop is open and the panel has fully expanded. */}
         <div
@@ -583,10 +583,10 @@ export function StoryLaptop() {
           className="story-panel absolute left-0 top-0 z-30 origin-top-left"
           style={{ visibility: 'hidden', opacity: 0, pointerEvents: 'none' }}
         >
-          <VoyageDashboard />
+          <LanvekPanel />
           <FullscreenToggle
             open={fullscreen === 'voyage'}
-            label="Voyage AI"
+            label="Lanvek AI"
             onOpen={() => setFullscreen('voyage')}
             onClose={() => setFullscreen(null)}
           />

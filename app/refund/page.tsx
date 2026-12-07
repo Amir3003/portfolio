@@ -12,7 +12,7 @@ export default function RefundPage() {
         <h2>No payments on this site</h2>
         <p>
           This website does not sell products or services and does not accept payments, so there is nothing to refund
-          here. The Voyage AI demo shows sample prices only and cannot be used to book or pay for travel.
+          here. The Lanvek AI panel only embeds a separate site and cannot be used to book or pay for travel on this one.
         </p>
       </section>
 

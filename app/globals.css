@@ -256,6 +256,10 @@ html[data-panel-open] .site-header {
     overflow-y: hidden;
     touch-action: pan-y;
   }
+  /* An embedded page would swallow swipes in the preview; the page behind keeps scrolling. */
+  .story-panel[data-fullscreen='false'] iframe {
+    pointer-events: none;
+  }
   .story-panel[data-fullscreen='true'] [data-lenis-prevent] {
     overflow-y: auto;
     overscroll-behavior: contain;

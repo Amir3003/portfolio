@@ -23,12 +23,12 @@ export default function VoyageCase() {
   return (
     <ProjectCase
       project={project}
-      lead="Voyage AI replaces a stack of search forms with one sentence. Describe the trip, and the agent asks only for what is missing, checks the budget against reality and returns three priced packages with flights, dates and meal plans."
+      lead="Lanvek AI is an AI travel concierge and lead qualifier for Kazakhstan travel agencies, in Russian, Kazakh and English. It calculates turnkey tour packages from Kazakhstan cities in 25 seconds and hands a warm, structured lead to the agency manager."
       role="Solo project: agent design, backend and interface"
-      status="Interactive MVP, live demo on this site"
-      stack={['Python', 'FastAPI', 'SQLite (WAL)', 'LLM extraction', 'TypeScript', 'Next.js', 'React']}
+      status="Live product for travel agencies (formerly Voyage AI)"
+      stack={['Python', 'FastAPI', 'Pydantic v2', 'Gemini 2.5 Flash Lite', 'PostgreSQL (Neon) / SQLite', 'Telegram Bot API']}
       links={[
-        { label: 'Try it on the home page', href: '/#voyage' },
+        { label: 'Open Lanvek AI', href: voyageLinks.site },
         { label: 'Source on GitHub', href: voyageLinks.repo },
       ]}
       sections={[
@@ -36,44 +36,52 @@ export default function VoyageCase() {
           heading: 'The problem',
           body: (
             <p>
-              Booking a package holiday from Kazakhstan usually means filling in the same filters on several sites:
-              destination, departure city, nights, party size, budget, meal plan. Most of those answers are already in
-              the one sentence a traveller would say out loud.
+              A travel agency in Kazakhstan gets the same kind of message again and again: a destination, a departure
+              city, nights, party size, a budget. A manager has to ask for what is missing, price hotels and flights by
+              hand and only then learns whether the client is serious. Most of that work can happen before the manager
+              is involved.
             </p>
           ),
         },
         {
           heading: 'What I built',
           body: (
-            <ul>
-              <li>
-                <strong>Slot filling agent.</strong> It extracts destination, origin, nights, budget and party size from
-                free text, keeps them across turns and asks a single follow up question when something is missing.
-              </li>
-              <li>
-                <strong>Budget reality check.</strong> Before searching, the agent compares the budget with real package
-                prices and says so when a request cannot be met.
-              </li>
-              <li>
-                <strong>Ranking.</strong> A catalog of 50 resorts in 10 countries is filtered and ranked by fit, then
-                combined with a matching flight into complete packages priced in tenge and US dollars.
-              </li>
-              <li>
-                <strong>Booking flow.</strong> Each package lets you shift the dates, change the meal plan, pick a suite
-                and send a reservation request.
-              </li>
-            </ul>
+            <>
+              <ul>
+                <li>
+                  <strong>Concierge and tour calculation.</strong> The client describes the trip in free text, in
+                  Russian, Kazakh or English. The agent keeps the details across turns, asks only for what is missing and
+                  returns turnkey packages in 25 seconds.
+                </li>
+                <li>
+                  <strong>Coverage.</strong> 20 countries have instant package pricing (110 hotels, 22 destinations),
+                  and 64 more are reference countries, 84 in total, with visa rules for citizens of Kazakhstan. Flights
+                  depart from ALA, NQZ, CIT, SCO, AKX and KGF, and currency rates sync live with the National Bank of
+                  Kazakhstan.
+                </li>
+                <li>
+                  <strong>Lead delivery.</strong> A qualified request reaches the agency through the Telegram Bot API,
+                  and a built-in CRM admin gives the manager the structured lead.
+                </li>
+              </ul>
+            </>
           ),
         },
         {
           heading: 'Engineering decisions',
           body: (
             <ul>
-              <li>The original service is Python and FastAPI with SQLite in WAL mode for concurrent reads and writes, and an LLM for extraction.</li>
               <li>
-                For this portfolio I ported the deterministic half of the agent to TypeScript. The demo runs as a
-                same-origin, rate limited API route with no API keys and no stored data, so it answers instantly and
-                predictably.
+                A hybrid NLP and intent engine: a deterministic Python parser first, then Gemini 2.5 Flash Lite through
+                OpenRouter, with every slot validated by strict Pydantic v2 models, guards against hallucinated values
+                and a circuit breaker that falls back to the deterministic path.
+              </li>
+              <li>
+                FastAPI with PostgreSQL (Neon) or SQLite, and handling of personal data aligned with the Law of the
+                Republic of Kazakhstan on Personal Data No. 94-V.
+              </li>
+              <li>
+                Over 1,300 automated tests (pytest) and runs on more than 13,000 synthetic multi-turn dialogues.
               </li>
             </ul>
           ),

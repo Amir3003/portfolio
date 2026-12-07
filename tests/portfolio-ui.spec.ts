@@ -29,6 +29,10 @@ async function scrollThrough(page: Page) {
 
 // A returning visitor has already answered the consent banner, so it does not sit over the page.
 test.beforeEach(async ({ page }, info) => {
+  // The Lanvek AI panel embeds an external site. Tests must not depend on it, so it is answered with a stub page.
+  await page.route('https://lanvek-ai.com/**', (route) =>
+    route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>Lanvek AI stub</title><body style="font:16px sans-serif;padding:24px">Lanvek AI stub</body>' }),
+  )
   if (info.title === 'consent banner') return
   await page.addInitScript(() => localStorage.setItem('consent.analytics.v1', 'denied'))
 })
@@ -146,7 +150,7 @@ test('phone project screens', async ({ page }, info) => {
     const r = st.getBoundingClientRect()
     return { top: r.top + scrollY, range: r.height - innerHeight }
   })
-  for (const [id, p, label] of [['voyage-panel', 0.64, 'Voyage AI'], ['qadam-panel', 0.83, 'QADAM']] as const) {
+  for (const [id, p, label] of [['voyage-panel', 0.64, 'Lanvek AI'], ['qadam-panel', 0.83, 'QADAM']] as const) {
     for (const q of [0.3, 0.45, 0.55, p]) {
       await page.evaluate((y) => window.scrollTo({ top: y, behavior: 'instant' }), Math.round(geo.top + q * geo.range))
       await page.waitForTimeout(500)
@@ -165,4 +169,21 @@ test('phone project screens', async ({ page }, info) => {
     await page.getByRole('button', { name: /Close/ }).tap()
     await expect(page.locator('html[data-panel-open]')).toHaveCount(0)
   }
+})
+
+test('Lanvek AI is branded and embedded from the allowed origin', async ({ page }) => {
+  const response = await page.goto('/', { waitUntil: 'networkidle' })
+  expect(response!.headers()['content-security-policy'], 'CSP allows only the Lanvek frame').toContain("frame-src 'self' https://lanvek-ai.com")
+  await expect(page.getByRole('navigation', { name: 'Primary' })).toContainText('Lanvek AI')
+  await expect(page.getByRole('navigation', { name: 'Primary' })).not.toContainText('Voyage')
+  const frame = page.locator('#voyage-panel iframe')
+  // Not requested until the story reaches the panel.
+  await expect(frame).not.toHaveAttribute('src', /.+/)
+  await page.evaluate(() => {
+    const st = [...document.querySelectorAll<HTMLElement>('div')].find((d) => d.style.height.endsWith('vh') && d.children.length)!
+    window.scrollTo({ top: st.getBoundingClientRect().top + window.scrollY + 200, behavior: 'instant' })
+  })
+  await expect(frame).toHaveAttribute('src', 'https://lanvek-ai.com')
+  await expect(page.locator('#voyage-panel')).toContainText('lanvek-ai.com')
+  await expect(page.locator('body')).not.toContainText('onrender.com')
 })

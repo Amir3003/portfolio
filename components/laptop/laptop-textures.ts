@@ -316,9 +316,9 @@ export function createKeyboardDeckTexture(maxAnisotropy: number, scale = texture
 }
 
 /**
- * Display texture: the default Voyage AI view (header, concierge chat on the left, top GDS
- * package on the right), drawn with the same palette and layout as the DOM dashboard that
- * expands from the laptop display, so the hand-off between the two is seamless.
+ * Display texture: the Lanvek AI site in a light browser window (address bar, headline, the
+ * languages, the headline numbers and the departure airports), matching the framed live site
+ * that expands from the laptop display. Only facts from the product itself are drawn.
  */
 export function createDefaultScreenTexture(maxAnisotropy: number, scale = textureScale()): CanvasTexture {
   const [c, ctx, canvas] = makeCanvas(1600, 1000, scale)
@@ -349,114 +349,89 @@ export function createDefaultScreenTexture(maxAnisotropy: number, scale = textur
     ctx.fillText(s, x, y)
   }
 
-  const BORDER = 'rgba(94, 234, 212, 0.18)'
-  const CARD = 'rgba(17, 28, 48, 0.92)'
+  const INK = '#0F172A'
+  const MUTED = '#475569'
+  const LINE = '#D9E0E8'
+  const TEAL = '#0D9488'
 
   // Window
-  ctx.fillStyle = '#070d18'
+  ctx.fillStyle = '#F6F8FB'
   ctx.fillRect(0, 0, W, H)
 
-  // Header bar
-  ctx.fillStyle = '#0b1528'
+  // Browser bar
+  ctx.fillStyle = '#E9EDF3'
   ctx.fillRect(0, 0, W, 74)
-  ctx.strokeStyle = BORDER
+  ctx.strokeStyle = LINE
   ctx.beginPath()
   ctx.moveTo(0, 74)
   ctx.lineTo(W, 74)
   ctx.stroke()
-  ctx.fillStyle = CYAN
-  ctx.beginPath()
-  ctx.arc(44, 37, 8, 0, Math.PI * 2)
-  ctx.fill()
-  text('Voyage', 70, 47, `600 28px ${SANS}`, '#ffffff')
-  text('AI', 70 + ctx.measureText('Voyage').width + 2, 47, `700 28px ${SANS}`, CYAN)
-  text('//  Autonomous Travel Concierge', 186, 46, `400 20px ${SANS}`, '#94a3b8')
-  text('LIVE ENGINE · 24/7', W - 190, 44, `500 16px ${MONO}`, '#5eead4', 'right')
-  panel(W - 150, 20, 118, 36, 8, 'rgba(30, 41, 59, 0.8)', 'rgba(100, 116, 139, 0.5)')
-  text('GitHub', W - 91, 45, `500 18px ${SANS}`, '#e2e8f0', 'center')
+  ;[44, 70, 96].forEach((x) => {
+    ctx.fillStyle = '#C3CCD8'
+    ctx.beginPath()
+    ctx.arc(x, 37, 8, 0, Math.PI * 2)
+    ctx.fill()
+  })
+  panel(150, 16, W - 300, 42, 21, '#FFFFFF', LINE)
+  text('lanvek-ai.com', W / 2, 45, `500 20px ${MONO}`, INK, 'center')
 
-  // Left column: concierge chat
-  const lw = Math.round(W * 0.44)
-  ctx.fillStyle = 'rgba(15, 23, 42, 0.72)'
-  ctx.fillRect(0, 75, lw, H - 75)
-  ctx.strokeStyle = BORDER
-  ctx.beginPath()
-  ctx.moveTo(lw, 75)
-  ctx.lineTo(lw, H)
-  ctx.stroke()
-
-  text('NATURAL LANGUAGE EXTRACTION', 36, 124, `500 17px ${MONO}`, CYAN)
-
-  panel(36, 146, lw - 72, 150, 16, CARD, BORDER)
-  ctx.fillStyle = CYAN
-  ctx.beginPath()
-  ctx.arc(66, 182, 7, 0, Math.PI * 2)
-  ctx.fill()
-  text('Voyage AI Assistant', 84, 188, `600 20px ${SANS}`, '#5eead4')
-  const welcome = [
-    'Welcome to Voyage AI! I am your autonomous travel',
-    'concierge. Where would you like to travel, for how many',
-    'nights, and what is your budget and party size?',
+  // Left: positioning
+  text('AI TRAVEL CONCIERGE  ·  LEAD QUALIFIER', 90, 180, `500 18px ${MONO}`, TEAL)
+  text('Lanvek AI', 90, 262, `700 84px ${SANS}`, INK)
+  text('Turnkey tour packages', 90, 338, `600 46px ${SANS}`, INK)
+  text('from Kazakhstan in 25 seconds', 90, 394, `600 46px ${SANS}`, INK)
+  const sub = [
+    'For Kazakhstan travel agencies. The client talks to the',
+    'concierge, the manager receives a warm, structured lead.',
   ]
-  welcome.forEach((line, i) => text(line, 58, 226 + i * 28, `400 19px ${SANS}`, '#e2e8f0'))
+  sub.forEach((line, i) => text(line, 90, 462 + i * 34, `400 24px ${SANS}`, MUTED))
 
-  // Input
-  panel(36, 320, lw - 72, 60, 14, 'rgba(11, 21, 40, 0.95)', 'rgba(94, 234, 212, 0.26)')
-  text('e.g. Solo luxury escape to Dubai, 5 nights, $2,500...', 58, 358, `400 18px ${SANS}`, '#64748b')
-  panel(lw - 36 - 54, 326, 46, 48, 10, CYAN, CYAN)
-
-  text('DEMO QUICK-LAUNCH INTENTS', 36, 428, `500 15px ${MONO}`, '#94a3b8')
-  const chips = [
-    'Solo trip to Dubai from Astana, 5 nights, $2,500',
-    'Family holiday in Antalya from Astana, 7 nights, $2,800',
-    'Phuket vacation from Almaty, 8 nights, $2,200',
-  ]
-  chips.forEach((chip, i) => {
-    const y = 446 + i * 60
-    panel(36, y, lw - 72, 48, 10, 'rgba(17, 28, 48, 0.7)', 'rgba(94, 234, 212, 0.14)')
-    text(chip, 54, y + 31, `400 18px ${SANS}`, '#cbd5e1')
-    text('›', lw - 62, y + 32, `500 24px ${SANS}`, CYAN, 'center')
+  ;['RU', 'KK', 'EN'].forEach((lang, i) => {
+    const x = 90 + i * 96
+    panel(x, 540, 80, 44, 22, '#FFFFFF', LINE)
+    text(lang, x + 40, 570, `600 20px ${MONO}`, INK, 'center')
   })
 
-  // Right column: bespoke selection
-  const rx = lw + 36
-  const rw = W - rx - 36
-  text('BESPOKE SELECTION', rx, 124, `500 16px ${MONO}`, AMBER)
-  text('Top Tailored Packages (3)', rx, 156, `600 24px ${SANS}`, '#ffffff')
-  text('DIRECT FLIGHTS + 5★ SUITES', rx + rw, 156, `400 15px ${MONO}`, 'rgba(45, 212, 191, 0.8)', 'right')
+  text('DEPARTURES', 90, 668, `500 15px ${MONO}`, '#64748B')
+  ;['ALA', 'NQZ', 'CIT', 'SCO', 'AKX', 'KGF'].forEach((code, i) => {
+    const x = 90 + i * 110
+    panel(x, 688, 96, 44, 10, '#E6F6F3', 'rgba(13, 148, 136, 0.35)')
+    text(code, x + 48, 718, `600 20px ${MONO}`, '#0F766E', 'center')
+  })
 
-  const cardTop = 182
-  panel(rx, cardTop, rw, 330, 16, CARD, BORDER)
-  text('#01', rx + 24, cardTop + 40, `500 18px ${MONO}`, '#94a3b8')
-  panel(rx + 76, cardTop + 18, 190, 32, 16, 'rgba(251, 191, 36, 0.12)', 'rgba(251, 191, 36, 0.35)')
-  text('TOP RECOMMENDED', rx + 171, cardTop + 40, `500 14px ${MONO}`, AMBER, 'center')
-  panel(rx + rw - 150, cardTop + 16, 126, 36, 8, 'rgba(45, 212, 191, 0.12)', 'rgba(94, 234, 212, 0.28)')
-  text('98% Match', rx + rw - 87, cardTop + 41, `500 17px ${MONO}`, '#5eead4', 'center')
+  // Right: headline numbers
+  const cx = 870
+  const cw = (W - cx - 90 - 24) / 2
+  const stats: ReadonlyArray<[string, string, string]> = [
+    ['25 sec', 'to a priced tour package', TEAL],
+    ['20', 'countries with instant pricing', INK],
+    ['110', 'hotels in 22 destinations', INK],
+    ['84', 'countries covered, with visa rules for KZ citizens', INK],
+  ]
+  stats.forEach(([value, label, color], i) => {
+    const x = cx + (i % 2) * (cw + 24)
+    const y = 150 + Math.floor(i / 2) * 250
+    panel(x, y, cw, 226, 20, '#FFFFFF', LINE)
+    text(value, x + 32, y + 104, `700 72px ${SANS}`, color)
+    const words = label.split(' ')
+    let line = ''
+    let ly = y + 150
+    words.forEach((w) => {
+      const next = line ? `${line} ${w}` : w
+      ctx.font = `400 22px ${SANS}`
+      if (ctx.measureText(next).width > cw - 64 && line) {
+        text(line, x + 32, ly, `400 22px ${SANS}`, MUTED)
+        line = w
+        ly += 30
+      } else {
+        line = next
+      }
+    })
+    text(line, x + 32, ly, `400 22px ${SANS}`, MUTED)
+  })
 
-  text('Rixos Premium Belek', rx + 24, cardTop + 98, `600 30px ${SANS}`, '#ffffff')
-  text('Antalya / Belek', rx + rw - 24, cardTop + 96, `400 18px ${MONO}`, '#cbd5e1', 'right')
-  text('★ 4.9', rx + 24, cardTop + 138, `600 19px ${SANS}`, '#fbbf24')
-  text('(1420)   ·   5★ Luxury   ·   AI - All Inclusive', rx + 92, cardTop + 138, `400 18px ${MONO}`, '#cbd5e1')
-
-  panel(rx + 24, cardTop + 160, rw - 48, 50, 10, 'rgba(11, 21, 40, 0.9)', 'rgba(94, 234, 212, 0.14)')
-  text('Turkish Airlines (NQZ → AYT)   ·   4h 50m', rx + 44, cardTop + 192, `400 18px ${MONO}`, '#e2e8f0')
-  text('Airbus A321neo', rx + rw - 44, cardTop + 192, `400 16px ${MONO}`, '#94a3b8', 'right')
-
-  ctx.strokeStyle = 'rgba(94, 234, 212, 0.14)'
-  ctx.beginPath()
-  ctx.moveTo(rx + 24, cardTop + 236)
-  ctx.lineTo(rx + rw - 24, cardTop + 236)
-  ctx.stroke()
-  text('Hotel (7n) 950,000 ₸ + Flight 390,000 ₸', rx + 24, cardTop + 276, `400 16px ${MONO}`, '#94a3b8')
-  text('Couple Escape · 2 Adults', rx + 24, cardTop + 304, `400 16px ${MONO}`, '#cbd5e1')
-  text('1,340,000 ₸', rx + rw - 24, cardTop + 284, `700 28px ${MONO}`, '#5eead4', 'right')
-  text('≈ $2,680 total', rx + rw - 24, cardTop + 310, `400 16px ${MONO}`, '#94a3b8', 'right')
-
-  // Second card, partially visible: the list continues below the fold.
-  panel(rx, cardTop + 350, rw, 330, 16, CARD, BORDER)
-  text('#02', rx + 24, cardTop + 390, `500 18px ${MONO}`, '#94a3b8')
-  text('Atlantis The Royal', rx + 24, cardTop + 448, `600 30px ${SANS}`, '#ffffff')
-  text('Dubai · Palm Jumeirah', rx + rw - 24, cardTop + 446, `400 18px ${MONO}`, '#cbd5e1', 'right')
+  panel(cx, 650, W - cx - 90, 82, 20, '#0F172A', '#0F172A')
+  text('Leads reach the manager in Telegram', cx + 32, 702, `600 26px ${SANS}`, '#FFFFFF')
 
   return toTexture(canvas, maxAnisotropy)
 }

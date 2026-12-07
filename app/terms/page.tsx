@@ -19,8 +19,9 @@ export default function TermsPage() {
       <section>
         <h2>Demonstration content</h2>
         <p>
-          The Voyage AI demo, its hotel catalog, prices, flights and ratings are illustrative sample data. They are not
-          offers, quotes or bookings, and no travel service can be purchased here.
+          The Lanvek AI panel embeds lanvek-ai.com, a separate site made by the same author. Its content and terms are
+          its own. Nothing shown in the panel is an offer or a booking made on this site, and no travel service can be
+          purchased here.
         </p>
       </section>
 
