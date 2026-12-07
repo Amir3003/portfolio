@@ -2,12 +2,26 @@ export type Social = {
   label: string
   handle: string
   href: string
+  /** A link to one of my projects rather than a profile of mine: kept out of the structured-data profile list. */
+  kind?: 'project'
 }
 
 export interface ContactGroup {
   title: string
   items: readonly Social[]
 }
+
+/** Lanvek AI (formerly Voyage AI). `site` is also the only embedded origin allowed by the CSP in next.config.mjs. */
+export const voyageLinks = {
+  site: 'https://lanvek-ai.com',
+  repo: 'https://github.com/Amir3003/AItouragent',
+} as const
+
+export const qadamLinks = {
+  site: 'https://www.qadamhub.com',
+  instagram: 'https://instagram.com/joinqadamhub',
+  tiktok: 'https://www.tiktok.com/@qadamhub',
+} as const
 
 export const PERSONAL_EMAIL = 'a.nagiyev.dev@gmail.com'
 /** Set these to show them on the site; empty values are skipped. */
@@ -30,31 +44,21 @@ export const contactGroups: readonly ContactGroup[] = [
     ],
   },
   {
-    title: 'Work · QADAM',
+    title: 'Work',
     items: [
       ...workEmail,
-      { label: 'Instagram', handle: '@joinqadamhub', href: 'https://instagram.com/joinqadamhub' },
-      { label: 'TikTok', handle: '@qadamhub', href: 'https://www.tiktok.com/@qadamhub' },
       { label: 'Freelance.kz', handle: 'freelance.kz', href: 'https://freelance.kz/profile/3oad0w6' },
       { label: 'Freelancer', handle: 'AmirNagiev', href: 'https://www.freelancer.com/u/AmirNagiev' },
+      { label: 'Lanvek AI', handle: 'lanvek-ai.com', href: voyageLinks.site, kind: 'project' },
+      { label: 'QADAM', handle: 'qadamhub.com', href: qadamLinks.site, kind: 'project' },
     ],
   },
 ]
 
 /** Every profile link, for structured data. */
-export const socials: readonly Social[] = contactGroups.flatMap((g) => g.items).filter((s) => s.href.startsWith('http'))
-
-/** Lanvek AI (formerly Voyage AI). `site` is also the only embedded origin allowed by the CSP in next.config.mjs. */
-export const voyageLinks = {
-  site: 'https://lanvek-ai.com',
-  repo: 'https://github.com/Amir3003/AItouragent',
-} as const
-
-export const qadamLinks = {
-  site: 'https://www.qadamhub.com',
-  instagram: 'https://instagram.com/joinqadamhub',
-  tiktok: 'https://www.tiktok.com/@qadamhub',
-} as const
+export const socials: readonly Social[] = contactGroups
+  .flatMap((g) => g.items)
+  .filter((s) => s.href.startsWith('http') && s.kind !== 'project')
 
 export const navItems = [
   { label: 'Profile', href: '#about' },

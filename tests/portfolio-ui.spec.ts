@@ -441,3 +441,41 @@ test('Lanvek AI: the first wheel tick counts, in the panel and out of it', async
   await page.waitForTimeout(900)
   expect((await outer()) - o1, 'the first tick on the margin moves the page').toBeGreaterThanOrEqual(90)
 })
+
+// Contact section: the personal tag stays as it was, the gold tag is the shared WORK tag with the
+// two freelance profiles and a link to each project; no QADAM social accounts.
+test('contact: personal tag and WORK tag', async ({ page }) => {
+  await page.goto('/', { waitUntil: 'networkidle' })
+  const contact = page.locator('#contact')
+  await contact.scrollIntoViewIfNeeded()
+  await expect(contact.getByRole('heading', { level: 2, name: 'Get in touch.' })).toBeVisible()
+  await expect(contact).toContainText('explore my projects')
+  await expect(contact).toContainText('Freelance.kz and Freelancer')
+
+  const work = contact.locator('section[aria-labelledby="contact-group-1"]')
+  await expect(work.getByRole('heading', { level: 3 })).toHaveText(/^work$/i)
+  const links = work.getByRole('link')
+  await expect(links).toHaveCount(4)
+  const rows = await links.evaluateAll((els) =>
+    els.map((a) => ({ label: a.querySelector('span')?.textContent?.trim(), handle: a.querySelectorAll('span span')[0]?.textContent?.trim(), href: (a as HTMLAnchorElement).href })),
+  )
+  expect(rows).toEqual([
+    { label: 'Freelance.kz', handle: 'freelance.kz', href: 'https://freelance.kz/profile/3oad0w6' },
+    { label: 'Freelancer', handle: 'AmirNagiev', href: 'https://www.freelancer.com/u/AmirNagiev' },
+    { label: 'Lanvek AI', handle: 'lanvek-ai.com', href: 'https://lanvek-ai.com/' },
+    { label: 'QADAM', handle: 'qadamhub.com', href: 'https://www.qadamhub.com/' },
+  ])
+  await expect(work).toContainText(/AN 2029 · WORK/i)
+
+  // Nothing of the old QADAM tag is left in the section.
+  for (const gone of [/joinqadamhub/i, /@qadamhub/i, /QDM/i, /Work · QADAM/i, /work accounts/i]) {
+    await expect(contact, `no ${gone}`).not.toContainText(gone)
+  }
+
+  // The personal tag is untouched.
+  const personal = contact.locator('section[aria-labelledby="contact-group-0"]')
+  await expect(personal.getByRole('heading', { level: 3 })).toHaveText(/^personal$/i)
+  await expect(personal).toContainText('@ijustwannaw1n')
+  await expect(personal).toContainText(/AN 2029 · PERSONAL/i)
+  await expect(personal.getByRole('link')).toHaveCount(5)
+})
