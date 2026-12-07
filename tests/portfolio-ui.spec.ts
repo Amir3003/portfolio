@@ -479,3 +479,26 @@ test('contact: personal tag and WORK tag', async ({ page }) => {
   await expect(personal).toContainText(/AN 2029 · PERSONAL/i)
   await expect(personal.getByRole('link')).toHaveCount(5)
 })
+
+// The boarding pass is about my own trip: its foil strip names the flight, not a project.
+test('hero boarding pass: foil strip is about the flight, not QADAM', async ({ page }) => {
+  await page.goto('/', { waitUntil: 'networkidle' })
+  const foil = page.locator('.tk-foil')
+  await expect(foil).toHaveCount(1)
+  const text = (await foil.textContent()) ?? ''
+  expect(text).toContain('THE NEXT STEP · NQZ → NRT · 2029')
+  expect(text).not.toMatch(/QADAM/i)
+  await expect(page.locator('#top').getByText(/QADAM/i), 'the hero never mentions QADAM').toHaveCount(0)
+})
+
+// The QADAM case page links to the project site only; the project's social accounts are gone.
+test('QADAM case page: only the project site link', async ({ page }) => {
+  await page.goto('/projects/qadam', { waitUntil: 'networkidle' })
+  const header = page.locator('main header').first()
+  const external = header.locator('a[target="_blank"]')
+  await expect(external).toHaveCount(1)
+  await expect(external).toHaveText(/Open QADAM/)
+  await expect(external).toHaveAttribute('href', 'https://www.qadamhub.com')
+  await expect(page.locator('body')).not.toContainText(/joinqadamhub|@qadamhub/i)
+  await expect(page.locator('a[href*="instagram.com"], a[href*="tiktok.com"]')).toHaveCount(0)
+})

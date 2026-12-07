@@ -27,11 +27,7 @@ export default function QadamCase() {
       role="Founder: product, design and engineering"
       status="Live beta, public launch in progress"
       stack={['React 19', 'TypeScript', 'Vite', 'Tailwind CSS', 'Supabase', 'GitHub Actions', 'Node.js bots', 'Vercel']}
-      links={[
-        { label: 'Open QADAM', href: qadamLinks.site },
-        { label: 'Instagram @joinqadamhub', href: qadamLinks.instagram },
-        { label: 'TikTok @qadamhub', href: qadamLinks.tiktok },
-      ]}
+      links={[{ label: 'Open QADAM', href: qadamLinks.site }]}
       sections={[
         {
           heading: 'The problem',

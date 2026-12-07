@@ -429,7 +429,7 @@ export function BoardingPass() {
                 </p>
               </footer>
               <div className="tk-foil" aria-hidden="true">
-                <span>THE NEXT STEP · QADAM · 2029 · THE NEXT STEP · QADAM · 2029 ·</span>
+                <span>THE NEXT STEP · NQZ → NRT · 2029 · THE NEXT STEP · NQZ → NRT · 2029 ·</span>
               </div>
               <div className="tk-sheen" aria-hidden="true" />
             </div>
