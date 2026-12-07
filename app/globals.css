@@ -251,6 +251,21 @@
 html[data-panel-open] .site-header {
   visibility: hidden;
 }
+
+/*
+ * Open project panel under the pointer: the page behind it holds still. A framed page that is
+ * scrolled to its top or bottom hands the next wheel tick to the page (scroll chaining), and
+ * `overscroll-behavior` set here cannot stop that for a page from another origin. The gutter stays
+ * reserved while the scrollbar is hidden, so the layout does not shift.
+ */
+html[data-panel-hover] {
+  overflow: hidden;
+  scrollbar-gutter: stable;
+}
+.story-panel,
+.story-panel iframe {
+  overscroll-behavior: contain;
+}
 @media (pointer: coarse) {
   .story-panel[data-fullscreen='false'] [data-lenis-prevent] {
     overflow-y: hidden;

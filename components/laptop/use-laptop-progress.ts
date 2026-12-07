@@ -2,6 +2,7 @@
 
 import { useMotionValue, type MotionValue } from 'framer-motion'
 import { useEffect, type RefObject } from 'react'
+import { STORY_RANGE_VH, progressAtOffset } from '@/components/laptop/story-timeline'
 import { subscribeScroll } from '@/lib/lenis'
 
 const clamp01 = (x: number): number => Math.min(1, Math.max(0, x))
@@ -31,7 +32,9 @@ export function useLaptopProgress(
       const tablet = window.matchMedia('(pointer: coarse) and (min-width: 768px)').matches
       const pinH = (tablet && pinRef?.current?.offsetHeight) || window.innerHeight
       const range = rect.height - pinH
-      progress.set(range > 0 ? clamp01(-rect.top / range) : 0)
+      // Scroll position as a share of the pinned range, then through the timeline (parking zones included).
+      const offset = range > 0 ? clamp01(-rect.top / range) : 0
+      progress.set(range > 0 ? progressAtOffset(offset * STORY_RANGE_VH) : 0)
     }
     update()
     return subscribeScroll(update)

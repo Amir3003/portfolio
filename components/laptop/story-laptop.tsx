@@ -9,8 +9,10 @@ import {
   POSE_KEYS,
   QADAM_WINDOW,
   STORY_HEIGHT_VH,
+  STORY_RANGE_VH,
   VOYAGE_WINDOW,
   expandAmount,
+  offsetOfProgress,
   panelOpacity,
   stickyProgress,
   type PanelWindow,
@@ -70,7 +72,7 @@ const PHONE_PREVIEW_GUTTER = 6
 const lerp = (a: number, b: number, t: number): number => a + (b - a) * t
 
 /** Scroll progress at which an anchor sits, as a share of the section height. */
-const anchorTop = (p: number): string => `${((p * (STORY_HEIGHT_VH - 100)) / STORY_HEIGHT_VH) * 100}%`
+const anchorTop = (p: number): string => `${(offsetOfProgress(p) / STORY_HEIGHT_VH) * 100}%`
 
 const eventsFor = (v: number): 'auto' | 'none' => (v > 0.05 ? 'auto' : 'none')
 
@@ -247,7 +249,7 @@ export function StoryLaptop() {
     if (!container) return
     const rect = container.getBoundingClientRect()
     const range = rect.height - window.innerHeight
-    const y = Math.round(window.scrollY + rect.top + (POSE_KEYS.open - 0.005) * range)
+    const y = Math.round(window.scrollY + rect.top + (offsetOfProgress(POSE_KEYS.open - 0.005) / STORY_RANGE_VH) * range)
     const lenis = getLenis()
     if (lenis) lenis.scrollTo(y, { duration: 1 })
     else window.scrollTo({ top: y, behavior: 'smooth' })
@@ -307,9 +309,9 @@ export function StoryLaptop() {
   useEffect(() => {
     if (useFallback || !inView) return
     const hint = hintRef.current
-    const panels: Array<{ id: 'voyage' | 'qadam'; el: HTMLDivElement; window: PanelWindow; visible: boolean; locked: boolean }> = []
-    if (voyageRef.current) panels.push({ id: 'voyage', el: voyageRef.current, window: VOYAGE_WINDOW, visible: false, locked: false })
-    if (qadamRef.current) panels.push({ id: 'qadam', el: qadamRef.current, window: QADAM_WINDOW, visible: false, locked: false })
+    const panels: Array<{ id: 'voyage' | 'qadam'; el: HTMLDivElement; window: PanelWindow; visible: boolean; locked: boolean; interactive: boolean; hovered: boolean }> = []
+    if (voyageRef.current) panels.push({ id: 'voyage', el: voyageRef.current, window: VOYAGE_WINDOW, visible: false, locked: false, interactive: false, hovered: false })
+    if (qadamRef.current) panels.push({ id: 'qadam', el: qadamRef.current, window: QADAM_WINDOW, visible: false, locked: false, interactive: false, hovered: false })
     if (panels.length === 0) return
 
     let raf = 0
@@ -317,8 +319,68 @@ export function StoryLaptop() {
     // idle pinned stage costs one comparison per frame (matters on iPad GPUs and batteries).
     let lastKey = ''
 
+    // While the pointer is over an open panel the page behind it must not scroll: wheel ticks that
+    // the embedded page cannot use (it sits at its top or bottom) would otherwise chain out to the
+    // page and move the 3D scene. `overscroll-behavior` on our side cannot stop that for a framed
+    // page, so the root scroll is simply held while the pointer is over the panel.
+    const syncGuard = () => document.documentElement.toggleAttribute('data-panel-hover', panels.some((p) => p.hovered))
+    const release = (panel: (typeof panels)[number]) => {
+      panel.interactive = false
+      if (panel.hovered) {
+        panel.hovered = false
+        syncGuard()
+      }
+    }
+    // Keyboard scrolling inside the embedded page works at once, with no click to find a spot.
+    const focusPanel = (el: HTMLElement) => {
+      const active = document.activeElement as HTMLElement | null
+      const typing = !!active && (/^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName) || active.isContentEditable)
+      if (!document.hasFocus() || typing) return
+      // The embedded page, or for a native panel its scroll pane.
+      const target = el.querySelector<HTMLElement>('iframe') ?? el.querySelector<HTMLElement>('[data-lenis-prevent]')
+      if (!target || target === active) return
+      if (target.tabIndex < 0 && !target.hasAttribute('tabindex')) {
+        target.tabIndex = -1
+        target.style.outline = 'none'
+      }
+      target.focus({ preventScroll: true })
+    }
+    // When the page stops scrolling on an open panel (a nav link lands there, or a wheel settles),
+    // keyboard focus goes into it as well.
+    let focusTimer = 0
+    const focusSettled = () => {
+      const open = panels.find((p) => p.interactive && p.visible && fullscreenRef.current !== p.id)
+      if (open) focusPanel(open.el)
+    }
+    const listeners: Array<() => void> = []
+    for (const panel of panels) {
+      const enter = (e: PointerEvent) => {
+        if (e.pointerType === 'touch' || !panel.interactive) return
+        panel.hovered = true
+        syncGuard()
+      }
+      const leave = () => {
+        if (!panel.hovered) return
+        panel.hovered = false
+        syncGuard()
+      }
+      // Lenis listens on the window: a wheel over an open panel is not the page's to smooth-scroll.
+      const wheel = (e: WheelEvent) => {
+        if (panel.interactive) e.stopPropagation()
+      }
+      panel.el.addEventListener('pointerenter', enter)
+      panel.el.addEventListener('pointerleave', leave)
+      panel.el.addEventListener('wheel', wheel, { passive: true })
+      listeners.push(() => {
+        panel.el.removeEventListener('pointerenter', enter)
+        panel.el.removeEventListener('pointerleave', leave)
+        panel.el.removeEventListener('wheel', wheel)
+      })
+    }
+
     const hide = (panel: (typeof panels)[number]) => {
       if (!panel.visible) return
+      release(panel)
       panel.visible = false
       panel.el.style.visibility = 'hidden'
       panel.el.style.pointerEvents = 'none'
@@ -372,6 +434,7 @@ export function StoryLaptop() {
           el.style.visibility = 'visible'
           el.style.opacity = '1'
           el.style.pointerEvents = 'auto'
+          release(panel)
           continue
         }
         el.style.position = ''
@@ -420,7 +483,22 @@ export function StoryLaptop() {
         }
 
         // Interactive only when fully expanded: no pointer interception at any other time.
-        el.style.pointerEvents = e > 0.98 && opacity > 0.98 ? 'auto' : 'none'
+        const interactive = e > 0.98 && opacity > 0.98
+        el.style.pointerEvents = interactive ? 'auto' : 'none'
+        if (interactive) {
+          window.clearTimeout(focusTimer)
+          focusTimer = window.setTimeout(focusSettled, 220)
+        }
+        if (interactive !== panel.interactive) {
+          if (interactive) {
+            panel.interactive = true
+            focusPanel(el)
+            if (el.matches(':hover')) {
+              panel.hovered = true
+              syncGuard()
+            }
+          } else release(panel)
+        }
         hintOpacity = Math.max(hintOpacity, e * opacity)
       }
       if (hint) hint.style.opacity = String(hintOpacity)
@@ -429,7 +507,12 @@ export function StoryLaptop() {
     raf = requestAnimationFrame(tick)
     return () => {
       cancelAnimationFrame(raf)
-      panels.forEach(hide)
+      window.clearTimeout(focusTimer)
+      listeners.forEach((off) => off())
+      panels.forEach((panel) => {
+        release(panel)
+        hide(panel)
+      })
       if (hint) hint.style.opacity = '0'
     }
   }, [useFallback, inView, progress])

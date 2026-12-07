@@ -10,10 +10,9 @@
  *  0.725 - 0.745  display switches to QADAM
  *  0.750 - 0.900  QADAM panel expands, holds, returns to the display
  *  0.910 - 0.970  lid closes, hand-off to Contact
+ *
+ * The progress is not linear in scroll: each panel's hold is stretched into a parking zone (DWELLS).
  */
-
-/** Height of the pinned section in vh. The scroll range is this minus one viewport. */
-export const STORY_HEIGHT_VH = 700
 
 export interface PanelWindow {
   /** Panel fades in on the display. */
@@ -38,6 +37,55 @@ export const QADAM_WINDOW: PanelWindow = {
   expand: [0.765, 0.805],
   collapse: [0.865, 0.895],
   fadeOut: [0.897, 0.907],
+}
+
+/** Pinned scroll, in vh, that the progress timeline above was authored for. */
+const TIMELINE_VH = 700
+const TIMELINE_RANGE_VH = TIMELINE_VH - 100
+
+/**
+ * Parking zones. Each project panel gets a wide plateau in which the panel is fully open: the
+ * timeline progress is held still for `extraVh` of extra scroll at the middle of the panel's hold,
+ * so the plain hold (about a third of a screen) becomes about one and a tenth screens of scroll. A
+ * wheel that keeps spinning on inertia, or a reader who scrolls a little past the point of full
+ * size, stays inside the open panel. Everything else on the timeline is unchanged; only the
+ * scroll-to-progress map (`progressAtOffset`) knows about the extra distance.
+ */
+const DWELL_EXTRA_VH = 74
+export const DWELLS = [VOYAGE_WINDOW, QADAM_WINDOW].map((w) => ({
+  /** Progress at which the plateau sits (the middle of the panel's hold). */
+  at: (w.expand[1] + w.collapse[0]) / 2,
+  extraVh: DWELL_EXTRA_VH,
+}))
+
+/** Height of the pinned section in vh. The scroll range is this minus one viewport. */
+export const STORY_HEIGHT_VH = TIMELINE_VH + DWELLS.reduce((sum, d) => sum + d.extraVh, 0)
+/** Pinned scroll range in vh. */
+export const STORY_RANGE_VH = STORY_HEIGHT_VH - 100
+
+/** Scroll offset into the pinned section (vh, 0 to STORY_RANGE_VH) to timeline progress (0 to 1). */
+export function progressAtOffset(offsetVh: number): number {
+  let consumed = 0
+  for (const d of DWELLS) {
+    const start = d.at * TIMELINE_RANGE_VH + consumed
+    if (offsetVh < start) break
+    if (offsetVh < start + d.extraVh) return d.at
+    consumed += d.extraVh
+  }
+  return clamp01((offsetVh - consumed) / TIMELINE_RANGE_VH)
+}
+
+/**
+ * The scroll offset (vh) at which a progress is reached. For a plateau's own progress it is the
+ * middle of the plateau, which is where the navigation links land.
+ */
+export function offsetOfProgress(p: number): number {
+  let extra = 0
+  for (const d of DWELLS) {
+    if (p > d.at) extra += d.extraVh
+    else if (p === d.at) extra += d.extraVh / 2
+  }
+  return p * TIMELINE_RANGE_VH + extra
 }
 
 /** The laptop display crossfades from the Lanvek AI artwork to QADAM. */
